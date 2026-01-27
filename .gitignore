@@ -1,0 +1,32 @@
+# Environment
+.env
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+new_env/
+.venv/
+
+# Databases (will be created fresh on HF)
+*.db
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large executables
+*.exe
+
+# Logs
+*.log
+
+# Temp files
+*.tmp
+*.bak
