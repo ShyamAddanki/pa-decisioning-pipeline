@@ -1,19 +1,11 @@
-# db.py
+# pre_auth_db.py
 
 import sqlite3
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from openai import OpenAI
 import os
-from dotenv import load_dotenv
 
 DB_PATH = Path("pa_decisioning.db")
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-
-load_dotenv()
-api_token = os.getenv("api_token")
-ad_obj_id = os.getenv("ad_object_id")
-url = os.getenv("url")
 
 SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;

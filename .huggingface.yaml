@@ -1,2 +1,8 @@
+title: PA Decisioning POC
+emoji: "\U0001F3E5"
+colorFrom: teal
+colorTo: green
 sdk: streamlit
+sdk_version: "1.36.0"
 app_file: app_streamlit.py
+pinned: false
