@@ -79,6 +79,14 @@ ORTHOPEDIC SURGERY MEDICAL NECESSITY CRITERIA:
 - For joint replacement: documented arthritis severity (Kellgren-Lawrence grade)
 - Tobacco cessation documentation if applicable
 - No active infection at surgical site""",
+        "CARDIAC_CATH": """
+DIAGNOSTIC CARDIAC CATHETERIZATION MEDICAL NECESSITY CRITERIA:
+- Abnormal non-invasive cardiac testing: stress test with ST depression ≥1mm, nuclear perfusion defect ≥10%, stress echo wall motion abnormality, CCTA ≥50% stenosis, or CAC score ≥400
+- Clinical symptoms: exertional chest pain/anginal equivalent, new-onset heart failure (EF <40%), sustained ventricular arrhythmia (VT/VF), or syncope with suspected cardiac etiology
+- Cardiac risk factors: at least 2 of HTN, DM, dyslipidemia, tobacco use, family history of premature CAD, obesity (BMI ≥30), CKD (eGFR <60)
+- No absolute contraindications: active bleeding/coagulopathy (INR >3.0), severe contrast allergy without premedication, acute renal failure (Cr >4.0), patient refusal
+- Provider documentation: ECG within 7 days, echocardiogram within 90 days with EF, non-invasive stress test results, current medication list
+- Exception: non-invasive testing waived for ACS (STEMI, NSTEMI, unstable angina with dynamic ECG changes)""",
     }
     return guidelines.get(
         procedure_code,
@@ -263,18 +271,14 @@ def _parse_json_response(raw: str) -> Dict[str, Any]:
         raise
 
 
-def decide(
+def decide_legacy(
     request: Dict[str, Any],
     policies: List[Dict[str, Any]],
     records: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
     """
-    Run PA decisioning using OpenAI GPT.
-
-    Args:
-        request: PA request details
-        policies: Matched payer policies
-        records: Medical record evidence
+    Legacy single-prompt PA decisioning using OpenAI GPT.
+    Kept as fallback; new code should use decide() which runs the 3-agent pipeline.
     """
     if _client is None:
         return {
@@ -313,3 +317,22 @@ def decide(
     result = _parse_json_response(raw)
     result["llm_provider"] = f"OpenAI ({OPENAI_MODEL})"
     return result
+
+
+def decide(
+    request: Dict[str, Any],
+    policies: List[Dict[str, Any]],
+    records: List[Dict[str, Any]],
+    rollout_phase: int = 1,
+    deep_eval: bool = False,
+) -> Dict[str, Any]:
+    """
+    Run PA decisioning via the 3-agent pipeline (Policy Retrieval ->
+    Clinical Evaluation -> Decision) with citation verification and safety gate.
+
+    Accepts the same (request, policies, records) signature for backward
+    compatibility. The policies arg is unused because Agent 1 fetches
+    policies internally, but it keeps the call-site unchanged.
+    """
+    from pa_agents import run_pipeline
+    return run_pipeline(request, records, rollout_phase=rollout_phase, deep_eval=deep_eval)

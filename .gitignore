@@ -9,24 +9,46 @@ __pycache__/
 venv/
 new_env/
 .venv/
+*.egg-info/
+dist/
+build/
 
-# Databases (will be created fresh on HF)
+# Databases (created fresh on deploy)
 *.db
 
 # IDE
 .vscode/
 .idea/
+*.swp
 
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Large executables
+# Large/binary files
 *.exe
+*.pptx
+*.xlsx
+*.zip
+*.wav
+*.mp3
 
-# Logs
+# Logs & test artifacts
 *.log
-
-# Temp files
 *.tmp
 *.bak
+mlruns/
+test_results_*.json
+
+# Credentials
+*.pem
+*.key
+credentials.json
+
+# Claude
+.claude/
+
+# Node
+node_modules/
+frontend/

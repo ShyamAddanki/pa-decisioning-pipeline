@@ -1,0 +1,417 @@
+{
+  "name": "PA 3-Agent Pipeline (18 nodes)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pa-pipeline",
+        "options": {}
+      },
+      "id": "f0a00001-1111-4000-8000-000000000001",
+      "name": "Webhook Intake",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "e1", "name": "patient_mrn", "value": "={{ $json.body.patient_mrn }}", "type": "string" },
+            { "id": "e2", "name": "procedure_code", "value": "={{ $json.body.procedure_code }}", "type": "string" },
+            { "id": "e3", "name": "payer", "value": "={{ $json.body.payer }}", "type": "string" },
+            { "id": "e4", "name": "diagnosis_code", "value": "={{ $json.body.diagnosis_code || '' }}", "type": "string" },
+            { "id": "e5", "name": "urgency", "value": "={{ $json.body.urgency || 'Routine' }}", "type": "string" },
+            { "id": "e6", "name": "provider_npi", "value": "={{ $json.body.provider_npi || '' }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0a00001-ef00-4000-8000-000000000019",
+      "name": "Extract Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false },
+          "combinator": "and",
+          "conditions": [
+            { "id": "v1", "leftValue": "={{ $json.patient_mrn }}", "rightValue": "", "operator": { "type": "string", "operation": "notEquals" } },
+            { "id": "v2", "leftValue": "={{ $json.procedure_code }}", "rightValue": "", "operator": { "type": "string", "operation": "notEquals" } },
+            { "id": "v3", "leftValue": "={{ $json.payer }}", "rightValue": "", "operator": { "type": "string", "operation": "notEquals" } }
+          ]
+        }
+      },
+      "id": "f0a00001-2222-4000-8000-000000000002",
+      "name": "Schema Validation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/health",
+        "options": {}
+      },
+      "id": "f0a00001-3333-4000-8000-000000000003",
+      "name": "Duplicate Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 160]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false },
+          "combinator": "or",
+          "conditions": [
+            { "id": "u1", "leftValue": "={{ $json.urgency }}", "rightValue": "Urgent", "operator": { "type": "string", "operation": "equals" } },
+            { "id": "u2", "leftValue": "={{ $json.urgency }}", "rightValue": "Emergency", "operator": { "type": "string", "operation": "equals" } }
+          ]
+        }
+      },
+      "id": "f0a00001-4444-4000-8000-000000000004",
+      "name": "Urgency Router",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 440]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/health",
+        "options": { "timeout": 15000 }
+      },
+      "id": "f0a00001-5555-4000-8000-000000000005",
+      "name": "Enrich Policy Lookup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 100]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/health",
+        "options": { "timeout": 15000 }
+      },
+      "id": "f0a00001-6666-4000-8000-000000000006",
+      "name": "Enrich Clinical Records",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/health",
+        "options": { "timeout": 15000 }
+      },
+      "id": "f0a00001-7777-4000-8000-000000000007",
+      "name": "Enrich Eligibility",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 500]
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "f0a00001-8888-4000-8000-000000000008",
+      "name": "Merge Context Bundle",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1160, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/agent1/retrieve-policy",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ payer: $('Extract Fields').item.json.payer, procedure_code: $('Extract Fields').item.json.procedure_code }) }}",
+        "options": { "timeout": 90000 }
+      },
+      "id": "f0a00001-9999-4000-8000-000000000009",
+      "name": "Agent 1 Retrieve Policy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1420, 160]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/agent2/match-evidence",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ request: { patient_mrn: $('Extract Fields').item.json.patient_mrn, procedure_code: $('Extract Fields').item.json.procedure_code, payer: $('Extract Fields').item.json.payer, diagnosis_code: $('Extract Fields').item.json.diagnosis_code, urgency: $('Extract Fields').item.json.urgency }, policy_output: $('Agent 1 Retrieve Policy').item.json.result, records: [] }) }}",
+        "options": { "timeout": 90000 }
+      },
+      "id": "f0a00001-aaaa-4000-8000-000000000010",
+      "name": "Agent 2 Match Evidence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1420, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/agent3/decide",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ request: { patient_mrn: $('Extract Fields').item.json.patient_mrn, procedure_code: $('Extract Fields').item.json.procedure_code, payer: $('Extract Fields').item.json.payer, diagnosis_code: $('Extract Fields').item.json.diagnosis_code, urgency: $('Extract Fields').item.json.urgency }, policy_output: $('Agent 1 Retrieve Policy').item.json.result, evaluation_output: $('Agent 2 Match Evidence').item.json.result }) }}",
+        "options": { "timeout": 90000 }
+      },
+      "id": "f0a00001-bbbb-4000-8000-000000000011",
+      "name": "Agent 3 Decide",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1420, 520]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false },
+          "combinator": "and",
+          "conditions": [
+            { "id": "c1", "leftValue": "={{ $('Agent 3 Decide').item.json.result.confidence }}", "rightValue": 70, "operator": { "type": "number", "operation": "gte" } }
+          ]
+        }
+      },
+      "id": "f0a00001-cccc-4000-8000-000000000012",
+      "name": "Confidence Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1700, 340]
+    },
+    {
+      "parameters": {
+        "amount": 24,
+        "unit": "hours"
+      },
+      "id": "f0a00001-dddd-4000-8000-000000000013",
+      "name": "Human Review Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1980, 160]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false },
+          "combinator": "and",
+          "conditions": [
+            { "id": "t1", "leftValue": "={{ $json.timedOut }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true" } }
+          ]
+        }
+      },
+      "id": "f0a00001-eeee-4000-8000-000000000014",
+      "name": "Timeout Escalation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1980, 440]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false },
+          "combinator": "and",
+          "conditions": [
+            { "id": "d1", "leftValue": "={{ $('Agent 3 Decide').item.json.result.decision }}", "rightValue": "APPROVE", "operator": { "type": "string", "operation": "equals" } }
+          ]
+        }
+      },
+      "id": "f0a00001-ffff-4000-8000-000000000015",
+      "name": "Decision Router",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2260, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/health",
+        "options": { "timeout": 30000 }
+      },
+      "id": "f0a00001-0001-4000-8000-000000000016",
+      "name": "Generate Letter and Notify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2520, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/health",
+        "options": {}
+      },
+      "id": "f0a00001-0002-4000-8000-000000000017",
+      "name": "Audit Log and Metrics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2800, 160]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false },
+          "combinator": "or",
+          "conditions": [
+            { "id": "a1", "leftValue": "={{ $('Agent 3 Decide').item.json.result.confidence }}", "rightValue": 50, "operator": { "type": "number", "operation": "lt" } },
+            { "id": "a2", "leftValue": "={{ $('Agent 3 Decide').item.json.latency_s }}", "rightValue": 120, "operator": { "type": "number", "operation": "gte" } }
+          ]
+        }
+      },
+      "id": "f0a00001-0003-4000-8000-000000000018",
+      "name": "Anomaly Detection Alert",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2800, 440]
+    }
+  ],
+  "connections": {
+    "Webhook Intake": {
+      "main": [
+        [
+          { "node": "Extract Fields", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Extract Fields": {
+      "main": [
+        [
+          { "node": "Schema Validation", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Schema Validation": {
+      "main": [
+        [
+          { "node": "Duplicate Check", "type": "main", "index": 0 },
+          { "node": "Urgency Router", "type": "main", "index": 0 },
+          { "node": "Agent 1 Retrieve Policy", "type": "main", "index": 0 }
+        ],
+        []
+      ]
+    },
+    "Duplicate Check": {
+      "main": [
+        [
+          { "node": "Enrich Policy Lookup", "type": "main", "index": 0 },
+          { "node": "Enrich Clinical Records", "type": "main", "index": 0 },
+          { "node": "Enrich Eligibility", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Urgency Router": {
+      "main": [
+        [
+          { "node": "Enrich Policy Lookup", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Enrich Policy Lookup", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Enrich Policy Lookup": {
+      "main": [
+        [
+          { "node": "Merge Context Bundle", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Enrich Clinical Records": {
+      "main": [
+        [
+          { "node": "Merge Context Bundle", "type": "main", "index": 1 }
+        ]
+      ]
+    },
+    "Enrich Eligibility": {
+      "main": [
+        [
+          { "node": "Merge Context Bundle", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Merge Context Bundle": {
+      "main": [
+        []
+      ]
+    },
+    "Agent 1 Retrieve Policy": {
+      "main": [
+        [
+          { "node": "Agent 2 Match Evidence", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Agent 2 Match Evidence": {
+      "main": [
+        [
+          { "node": "Agent 3 Decide", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Agent 3 Decide": {
+      "main": [
+        [
+          { "node": "Confidence Gate", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Confidence Gate": {
+      "main": [
+        [
+          { "node": "Decision Router", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Human Review Wait", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Human Review Wait": {
+      "main": [
+        [
+          { "node": "Timeout Escalation", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Timeout Escalation": {
+      "main": [
+        [
+          { "node": "Decision Router", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Decision Router", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Decision Router": {
+      "main": [
+        [
+          { "node": "Generate Letter and Notify", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Generate Letter and Notify", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Generate Letter and Notify": {
+      "main": [
+        [
+          { "node": "Audit Log and Metrics", "type": "main", "index": 0 },
+          { "node": "Anomaly Detection Alert", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
