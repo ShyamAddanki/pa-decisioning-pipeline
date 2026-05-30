@@ -1,7 +1,7 @@
 ---
 title: PA Decisioning Pipeline
 emoji: 🏥
-colorFrom: teal
+colorFrom: green
 colorTo: blue
 sdk: streamlit
 sdk_version: 1.36.0
@@ -9,170 +9,162 @@ app_file: app_streamlit.py
 pinned: true
 ---
 
+<div align="center">
+
 # Prior Authorization AI Decisioning Pipeline
 
-**3 Agents | 18 Orchestration Nodes | 6 Automation Layers | Zero Hallucinated Approvals**
+**3 Agents · 18 Orchestration Nodes · 6 Automation Layers · Zero Hallucinated Approvals**
 
-A production-architected AI pipeline that automates Prior Authorization decisions with full citation traceability, safety gating, and human-in-the-loop escalation. Built to prove one thing: **healthcare AI must show its work or stay out of the workflow.**
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![n8n](https://img.shields.io/badge/n8n-18_Nodes-EA4B71?style=flat-square&logo=n8n&logoColor=white)](https://n8n.io)
+[![Built with Claude Code](https://img.shields.io/badge/Built_with-Claude_Code-00D4AA?style=flat-square)](https://claude.ai)
+[![HuggingFace](https://img.shields.io/badge/🤗_Live_Demo-HuggingFace-FFD21E?style=flat-square)](https://huggingface.co/spaces/ShyamAddanki/pa-decisioning-poc)
 
-> **Live Demo:** [Try it on HuggingFace Spaces](https://huggingface.co/spaces/ShyamAddanki/pa-decisioning-poc)
+![PA Decisioning Pipeline Demo](assets/demo.gif)
+
+</div>
 
 ---
 
 ## The Problem
 
-Prior auth reviewers spend **4-8 hours per case**. Most AI solutions make fast decisions but can't explain _which clinical note_, _which paragraph_, _which sentence_ led to the decision. That's not automation — it's a liability.
+Prior auth reviewers spend **4–8 hours per case**. Most AI solutions make fast decisions but can't tell you *which clinical note*, *which paragraph*, *which sentence* justified the decision.
 
-## The Solution
+That's not automation. That's a liability waiting to happen.
 
-A 3-agent pipeline where every decision is traceable to the exact source note:
+## What This Builds
+
+A 3-agent pipeline where every decision is traceable to the exact source — built the way healthcare AI should be built.
 
 ```
 Agent 1: Policy Retrieval     → Pulls payer criteria, required docs, exclusions
 Agent 2: Clinical Evaluation  → Matches evidence to criteria with exact citations
-Agent 3: Decision Rendering   → APPROVE, DENY, or ESCALATE with full audit trail
+Agent 3: Decision Rendering   → APPROVE / DENY / ESCALATE with full audit trail
 ```
 
-**When it's unsure — it ESCALATES. Never fabricates. Never guesses.**
+**When it's unsure — it ESCALATES. It never fabricates. It never guesses.**
+
+---
+
+## Results — 20 Synthetic Test Cases
+
+| Metric | Value |
+|--------|-------|
+| Citation Accuracy | **96.8%** (311 / 323 verified) |
+| Hallucinated Approvals | **Zero** |
+| Cost Per Decision | **$0.04** (vs $15–25 manual) |
+| Avg Decision Latency | **54.9s** |
+| Safety Gates Triggered | **7** cases escalated to human review |
+| Unverified Citations Blocked | **12** potential hallucinations caught |
 
 ---
 
 ## Architecture
 
+![System Architecture](assets/architecture.png)
+
 ```
-                    ┌─────────────────────────────────────────┐
-                    │         LAYER 1: INTAKE                 │
-                    │  Webhook → Extract Fields → Validate    │
-                    └──────────────┬──────────────────────────┘
-                                   │
-                    ┌──────────────▼──────────────────────────┐
-                    │       LAYER 2: PRE-PROCESS              │
-                    │   Duplicate Detection | Urgency Router  │
-                    └──────────────┬──────────────────────────┘
-                                   │
-                    ┌──────────────▼──────────────────────────┐
-                    │        LAYER 3: ENRICH                  │
-                    │  Policy │ Clinical │ Eligibility → Merge│
-                    └──────────────┬──────────────────────────┘
-                                   │
-              ┌────────────────────▼────────────────────────────┐
-              │              LAYER 4: AI AGENTS                 │
-              │                                                 │
-              │  Agent 1 ──→ Agent 2 ──→ verify_citations()    │
-              │                    ──→ safety_gate()            │
-              │                    ──→ Agent 3                  │
-              │                                    (gpt-5.2)   │
-              └────────────────────┬────────────────────────────┘
-                                   │
-                    ┌──────────────▼──────────────────────────┐
-                    │       LAYER 5: GUARDRAILS               │
-                    │  Confidence Gate (>=70%) → Human Review  │
-                    │  Timeout Escalation (24hr)               │
-                    └──────────────┬──────────────────────────┘
-                                   │
-                    ┌──────────────▼──────────────────────────┐
-                    │        LAYER 6: OUTPUT                   │
-                    │  Letter Gen │ Audit Log │ Anomaly Alert  │
-                    └─────────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│         LAYER 1: INTAKE                 │
+│  Webhook → Extract Fields → Validate    │
+└──────────────┬──────────────────────────┘
+               │
+┌──────────────▼──────────────────────────┐
+│       LAYER 2: PRE-PROCESS              │
+│   Duplicate Detection | Urgency Router  │
+└──────────────┬──────────────────────────┘
+               │
+┌──────────────▼──────────────────────────┐
+│        LAYER 3: ENRICH                  │
+│  Policy │ Clinical │ Eligibility → Merge│
+└──────────────┬──────────────────────────┘
+               │
+┌──────────────▼──────────────────────────┐
+│        LAYER 4: AI AGENTS               │
+│                                         │
+│  Agent 1 ──→ Agent 2 ──→ citations()   │
+│                    ──→ safety_gate()    │
+│                    ──→ Agent 3          │
+└──────────────┬──────────────────────────┘
+               │
+┌──────────────▼──────────────────────────┐
+│       LAYER 5: GUARDRAILS               │
+│  Confidence Gate (≥70%) → Human Review  │
+│  Timeout Escalation (24hr)              │
+└──────────────┬──────────────────────────┘
+               │
+┌──────────────▼──────────────────────────┐
+│        LAYER 6: OUTPUT                  │
+│  Letter Gen │ Audit Log │ Anomaly Alert │
+└─────────────────────────────────────────┘
 ```
 
 ---
 
-## Results (20 Synthetic Test Cases)
+## What Makes This Different
 
-| Metric | Value |
-|--------|-------|
-| Citation Accuracy | **96.8%** (311/323 verified) |
-| Hallucinated Approvals | **Zero** |
-| Cost Per Decision | **$0.04** |
-| Avg Latency | **54.9s** |
-| Safety Gates Triggered | **7** (forced human review) |
-| Unverified Citations Flagged | **12** (potential hallucinations blocked) |
-
----
-
-## Key Features
-
-### Citation Verification (the differentiator)
-Every evidence citation from Agent 2 is programmatically verified against the original clinical notes using fuzzy matching. Unverified citations trigger the safety gate — **no auto-approval with unverified evidence.**
+### Citation Verification
+Every evidence citation from Agent 2 is programmatically verified against the original clinical notes using fuzzy string matching. Unverified citations trigger the safety gate — **no auto-approval without verified evidence.**
 
 ```python
-# pa_agents.py - Line 360
 verify_citations()      # Fuzzy-match every quote to source notes
-agent_citation_judge()  # Optional LLM-as-judge verification pass
+agent_citation_judge()  # LLM-as-judge secondary verification pass
 safety_gate()           # Blocks unverified auto-approvals
 ```
 
 ### Safety Gate
-If ANY citation cannot be verified → the system forces **ESCALATE**, regardless of the agent's decision. Zero tolerance for hallucinated evidence in clinical decisions.
+If ANY citation cannot be verified → system forces **ESCALATE**, regardless of agent confidence. Zero tolerance for hallucinated evidence in clinical decisions.
+
+### Eval Dashboard (Tab 3)
+Not just outputs — a full evaluation layer:
+- KPI cards: accuracy, cost, latency, hallucination rate
+- Decision confusion matrix (APPROVE / DENY / ESCALATE)
+- Per-case citation accuracy charts
+- Unverified citation drill-down table
 
 ### 18-Node n8n Orchestration
-The `n8n_pa_workflow.json` is a production-ready workflow handling:
-- Intake validation & duplicate detection
-- Urgency routing (Urgent/Emergency fast-track)
-- Parallel data enrichment (3 sources)
-- Sequential agent chain (Agent 1 → 2 → 3)
-- Confidence gating with human-in-the-loop
-- 24-hour timeout escalation
-- Auto-generated determination letters
-- Audit logging & anomaly detection
-
-### Eval Dashboard
-Tab 3 in the Streamlit UI provides:
-- KPI cards (accuracy, cost, latency, hallucinations)
-- Decision confusion matrix
-- Per-case citation accuracy bar charts
-- Unverified citation drill-down table
-- Hallucination detection with source overlap analysis
+Production-ready workflow handling intake → enrichment → AI chain → guardrails → output in a single automated pipeline.
 
 ---
 
 ## Quick Start
 
-### Prerequisites
-- Python 3.10+
-- OpenAI API key (GPT-5.2 or GPT-4o)
-
-### Install & Run
-
 ```bash
-git clone https://github.com/YOUR_USERNAME/pa-decisioning-pipeline.git
+git clone https://github.com/ShyamAddanki/pa-decisioning-pipeline.git
 cd pa-decisioning-pipeline
 
 python -m venv venv
-source venv/Scripts/activate  # Windows
-# source venv/bin/activate    # Mac/Linux
+source venv/Scripts/activate   # Windows
+# source venv/bin/activate     # Mac/Linux
 
 pip install -r requirements.txt
 
-# Set your API key
-echo "OPENAI_API_KEY=sk-your-key-here" > .env
+# Add your API key
+echo "OPENAI_API_KEY=sk-your-key" > .env
 
-# Seed the database (5 policies + 20 test cases)
+# Seed database (5 payer policies + 20 test cases)
 python seed.py
 
-# Run the app
+# Launch
 streamlit run app_streamlit.py
 ```
 
 ### Run the Eval Suite
-
 ```bash
 python run_test_suite.py
 ```
 
-### Start the FastAPI Server (for n8n integration)
-
+### FastAPI Server (for n8n integration)
 ```bash
 uvicorn app_server:app --host 0.0.0.0 --port 8000
 ```
 
 ### Import the n8n Workflow
-
 ```bash
 n8n import:workflow --input=n8n_pa_workflow.json
-n8n start
-# Open http://localhost:5678
+n8n start   # Open http://localhost:5678
 ```
 
 ---
@@ -184,12 +176,26 @@ n8n start
 ├── app_streamlit.py       # Streamlit UI (Create Request | Dashboard | Eval Dashboard)
 ├── decisioning.py         # Wires pa_agents into the application
 ├── app_server.py          # FastAPI endpoints (/agent1, /agent2, /agent3, /pipeline/run)
-├── seed.py                # 5 payer policies + 20 test cases (synthetic)
-├── run_test_suite.py      # CLI test runner with eval metrics
-├── n8n_pa_workflow.json   # 18-node orchestration workflow
-├── requirements.txt       # Python dependencies
+├── seed.py                # 5 payer policies + 20 test cases (synthetic data)
+├── run_test_suite.py      # CLI test runner with full eval metrics
+├── n8n_pa_workflow.json   # 18-node production orchestration workflow
+├── assets/                # Demo GIF + architecture diagram
 └── .gitignore
 ```
+
+---
+
+## Tech Stack
+
+| Component | Technology |
+|-----------|-----------|
+| AI / LLM | GPT-5.2 · Built with Claude Code |
+| Frontend | Streamlit |
+| Backend | FastAPI |
+| Orchestration | n8n (18 nodes, 6 layers) |
+| Database | SQLite |
+| Eval | Custom confusion matrix · citation verification · hallucination detection |
+| Deployment | HuggingFace Spaces |
 
 ---
 
@@ -198,35 +204,17 @@ n8n start
 - **100% synthetic data** — no real PHI. HIPAA-safe POC architecture.
 - **Citation verification** — every evidence reference checked against source notes
 - **Safety gate** — unverified citations force escalation, never auto-approve
-- **Human-in-the-loop** — low-confidence decisions routed to human review with timeout escalation
+- **Human-in-the-loop** — low-confidence decisions routed to human review with 24hr timeout
 - **Audit trail** — every decision logged with full reasoning chain
 
----
-
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
-| AI/LLM | OpenAI GPT-5.2 |
-| Frontend | Streamlit |
-| Backend | FastAPI |
-| Orchestration | n8n (18 nodes, 6 layers) |
-| Database | SQLite |
-| Eval | Custom (confusion matrix, citation verification, hallucination detection) |
-| Deployment | HuggingFace Spaces |
-
----
-
-## License
-
-MIT License. See [LICENSE](LICENSE) for details.
+> *"Safety isn't a feature. It's the architecture."*
 
 ---
 
 ## Author
 
-**Shyam Addanki** — AI Product Strategy Lead | Builder
-- [LinkedIn](https://linkedin.com/in/shyamaddanki/)
-- [Live Demo](https://huggingface.co/spaces/ShyamAddanki/pa-decisioning-poc)
+**Shyam Addanki** — AI Product Strategy Lead · Builder
 
-> _"Safety isn't a feature. It's the architecture."_
+[![Portfolio](https://img.shields.io/badge/Portfolio-hirereadypm.ai-00D4AA?style=flat-square)](https://hirereadypm.ai)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://linkedin.com/in/shyamaddanki)
+[![Live Demo](https://img.shields.io/badge/🤗_Try_Live_Demo-HuggingFace-FFD21E?style=flat-square)](https://huggingface.co/spaces/ShyamAddanki/pa-decisioning-poc)
